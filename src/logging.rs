@@ -27,6 +27,7 @@ CREATE TABLE IF NOT EXISTS request (
     ts INTEGER NOT NULL,
     status_code INTEGER NOT NULL,
     path TEXT NOT NULL,
+    ip TEXT,
     route TEXT,
     user_id INTEGER,
     user_agent TEXT,
@@ -53,6 +54,8 @@ pub struct RequestLogEntry {
     pub status_code: u16,
     /// The path of the request
     pub path: String,
+    /// The IP of the request
+    pub ip: Option<IpAddr>,
     /// The "route" of the request.
     pub route: Option<String>,
     /// The user ID of the user who made the request
@@ -67,11 +70,13 @@ pub struct RequestLogEntry {
 
 impl RequestLogEntry {
     fn from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Self> {
+        let ip: Option<String> = row.get("ip")?;
         Ok(Self {
             id: row.get("id")?,
             ts: row.get("ts")?,
             status_code: row.get("status_code")?,
             path: row.get("path")?,
+            ip: ip.and_then(|s| s.parse().ok()),
             route: row.get("route")?,
             user_id: row.get("user_id")?,
             user_agent: row.get("user_agent")?,
@@ -99,7 +104,7 @@ where
     It: Iterator<Item = RequestLogEntry>,
 {
     let tx = connection.transaction()?;
-    let query = r#"INSERT INTO request(ts, status_code, path, route, user_id, user_agent, referrer, latency) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"#;
+    let query = r#"INSERT INTO request(ts, status_code, path, ip, route, user_id, user_agent, referrer, latency) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"#;
 
     {
         let mut stmt = tx.prepare_cached(query)?;
@@ -108,6 +113,7 @@ where
                 log.ts,
                 log.status_code,
                 log.path,
+                log.ip.map(|s| s.to_string()),
                 log.route,
                 log.user_id,
                 log.user_agent,
@@ -320,20 +326,21 @@ where
             .get::<axum::extract::MatchedPath>()
             .map(|p| p.as_str().to_owned());
 
+        let ip = req
+            .extensions()
+            .get::<axum::extract::ConnectInfo<SocketAddr>>()
+            .map(|addr| addr.ip());
+
         let log = RequestLogEntry {
             ts: unix_now_ms(),
             path,
             route,
+            ip,
             user_id: get_token_from_request(req.extensions()).map(|t| t.id),
             user_agent,
             referrer,
             ..Default::default()
         };
-
-        let ip = req
-            .extensions()
-            .get::<axum::extract::ConnectInfo<SocketAddr>>()
-            .map(|addr| addr.ip());
 
         PostFuture {
             inner: self.inner.call(req),
