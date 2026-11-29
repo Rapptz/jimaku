@@ -41,6 +41,7 @@ CREATE INDEX IF NOT EXISTS request_user_id_idx ON request(user_id);
 CREATE INDEX IF NOT EXISTS request_referrer_idx ON request(referrer);
 CREATE INDEX IF NOT EXISTS request_path_idx ON request(path);
 CREATE INDEX IF NOT EXISTS request_route_idx ON request(route);
+CREATE INDEX IF NOT EXISTS request_ip_idx ON request(ip);
 "#;
 
 ///A request log entry
