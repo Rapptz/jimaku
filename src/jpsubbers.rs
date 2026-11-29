@@ -233,7 +233,7 @@ pub async fn scrape(state: &AppState) -> anyhow::Result<Vec<Fixture>> {
             continue;
         }
 
-        let mut directory = subtitle_path.join(format!("jpsubbers_{}", &entry.name));
+        let mut directory = subtitle_path.join(format!("jpsubbers_{}", entry.name));
         let query = prepare_query(&entry.name);
         let mut flags = EntryFlags::default();
         flags.set_anime(false);

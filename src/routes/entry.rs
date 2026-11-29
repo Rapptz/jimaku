@@ -1240,7 +1240,7 @@ async fn bulk_download(
         return Err(ApiError::not_found("Directory entry not found."));
     };
 
-    let filename = sanitise_file_name::sanitise(&format!("{}.zip", &entry.name));
+    let filename = sanitise_file_name::sanitise(&format!("{}.zip", entry.name));
     let buffer = tokio::task::spawn_blocking(move || -> std::io::Result<_> {
         let options = zip::write::SimpleFileOptions::default();
         let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));

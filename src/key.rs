@@ -101,7 +101,7 @@ pub fn from_hex<const N: usize>(input: &str) -> Option<[u8; N]> {
     }
     let bytes = input
         .as_bytes()
-        .chunks_exact(2)
+        .as_chunks::<2>().0.iter()
         .map(|bytes| Some(hex_to_byte(bytes[0])? + hex_to_byte(bytes[1])?));
     let mut output = [0; N];
     for (elem, byte) in output.iter_mut().zip(bytes) {
